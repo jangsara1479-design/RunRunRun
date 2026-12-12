@@ -1,0 +1,6 @@
+{
+  "name": "STRIDE",
+  "description": "거리와 페이스 목표를 설정해 바로 달리는 미니멀 러닝 트래커",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
