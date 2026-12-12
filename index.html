@@ -18,6 +18,12 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <style>
       /* === [1. DESIGN TOKENS & THEME CSS] === */
 
@@ -2800,57 +2806,51 @@
         color: var(--color-ink-primary);
       }
 
-      /* --- [1.16 GOOGLE MAPS DARK ROUTE, CUSTOM MARKERS, EMPTY GPS & QUOTA BANNER] --- */
-      .gmp-quota-banner {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 80;
-        display: none;
-        padding: max(0.625rem, env(safe-area-inset-top)) var(--space-4) 0.625rem;
-        background-color: #fffbeb;
-        border-bottom: 1px solid #fde68a;
-        color: #78350f;
-        font-size: var(--text-xs);
-        font-weight: 500;
-        text-align: center;
-        box-shadow: var(--shadow-xs);
-      }
-
-      .app-shell[data-gmp-quota='exceeded'] .gmp-quota-banner {
-        display: block;
-      }
-
-      .gmp-quota-link {
-        color: #451a03;
-        font-weight: 700;
-        text-decoration: underline;
-      }
-
+      /* --- [1.16 LEAFLET OPENSTREETMAP ROUTE, CUSTOM MARKERS & EMPTY GPS STATE] --- */
       .summary-map[data-map-state='active'],
       .detail-map[data-map-state='active'] {
-        background-color: var(--color-ink-primary);
-        border-color: var(--color-border-strong);
+        background-color: var(--color-bg-surface-muted);
+        border-color: var(--color-border-subtle);
       }
 
-      .gmap-canvas {
+      .osm-map-canvas {
         width: 100%;
         height: 100%;
         min-height: 15rem;
+        z-index: 1;
       }
 
-      .detail-map .gmap-canvas {
+      .detail-map .osm-map-canvas {
         min-height: 15.5rem;
       }
 
-      .gmap-empty-state {
+      .summary-map .osm-map-canvas.leaflet-container,
+      .detail-map .osm-map-canvas.leaflet-container {
+        background-color: var(--color-bg-surface-muted);
+        font-family: var(--font-sans);
+      }
+
+      .summary-map .leaflet-control-attribution,
+      .detail-map .leaflet-control-attribution {
+        background-color: rgba(255, 255, 255, 0.84);
+        color: var(--color-ink-secondary);
+        font-size: 0.625rem;
+        padding: 0.125rem 0.375rem;
+        border-top-left-radius: var(--radius-sm);
+      }
+
+      .summary-map .leaflet-control-attribution a,
+      .detail-map .leaflet-control-attribution a {
+        color: var(--color-ink-primary);
+      }
+
+      .osm-empty-state {
         width: 100%;
         height: 100%;
         min-height: 15rem;
         padding: var(--space-6);
-        background-color: var(--color-ink-primary);
-        color: var(--color-ink-inverse-muted);
+        background-color: var(--color-bg-surface);
+        color: var(--color-ink-secondary);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -2859,36 +2859,35 @@
         text-align: center;
       }
 
-      .detail-map .gmap-empty-state {
+      .detail-map .osm-empty-state {
         min-height: 15.5rem;
       }
 
-      .gmap-empty-icon {
-        width: 1.5rem;
-        height: 1.5rem;
-        color: var(--color-ink-inverse-muted);
-      }
-
-      .gmap-empty-text {
+      .osm-empty-text {
         font-size: var(--text-sm);
         font-weight: 600;
         letter-spacing: -0.01em;
-        color: var(--color-ink-inverse-soft);
+        color: var(--color-ink-secondary);
       }
 
-      .gmap-route-pin {
+      .osm-pin-wrapper {
+        background: transparent;
+        border: none;
+      }
+
+      .osm-route-pin {
         display: inline-flex;
         flex-direction: column;
         align-items: center;
         gap: 0.25rem;
-        transform: translateY(4px);
+        transform: translate(-50%, -100%);
       }
 
-      .gmap-pin-label {
+      .osm-pin-label {
         padding: 0.125rem 0.4375rem;
         border-radius: var(--radius-sm);
-        background-color: rgba(17, 19, 21, 0.92);
-        border: 1px solid rgba(255, 255, 255, 0.22);
+        background-color: rgba(17, 19, 21, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.2);
         color: var(--color-ink-inverse);
         font-family: var(--font-sans);
         font-size: 0.6875rem;
@@ -2899,20 +2898,24 @@
         box-shadow: var(--shadow-sm);
       }
 
-      .gmap-pin-dot {
+      .osm-pin-dot {
         width: 0.875rem;
         height: 0.875rem;
         border-radius: var(--radius-full);
         border: 2.5px solid var(--color-ink-inverse);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 2px 8px rgba(17, 19, 21, 0.35);
       }
 
-      .gmap-route-pin[data-pin-kind='start'] .gmap-pin-dot {
-        background-color: #22c55e;
+      .osm-route-pin[data-pin-kind='start'] .osm-pin-dot {
+        background-color: #16a34a;
       }
 
-      .gmap-route-pin[data-pin-kind='end'] .gmap-pin-dot {
+      .osm-route-pin[data-pin-kind='end'] .osm-pin-dot {
         background-color: var(--color-accent);
+      }
+
+      .osm-route-pin[data-pin-kind='current'] .osm-pin-dot {
+        background-color: #2563eb;
       }
 
       /* --- [1.17 HOME LEFT 6-HOUR WEATHER WIDGET] --- */
@@ -3192,8 +3195,8 @@
       }
 
       .summary-map,
-      .gmap-canvas,
-      .gmap-empty-state {
+      .osm-map-canvas,
+      .osm-empty-state {
         min-height: clamp(11.5rem, 30dvh, 15rem);
       }
 
@@ -3403,23 +3406,7 @@
       data-music-playing="false"
       data-cal-tab="calendar"
       data-chart-metric="distance"
-      data-gmp-quota="ok"
     >
-      <div class="gmp-quota-banner" role="alert">
-        <span>
-          Google Maps Platform quota reached. If you are the app owner, visit
-          <a
-            href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="gmp-quota-link"
-          >
-            maps developer site
-          </a>
-          for instructions to update your account.
-        </span>
-      </div>
-
       <!-- Screen 1: Home -->
       <main class="screen screen-home" aria-label="러닝 홈">
         <header class="home-topbar">
@@ -4337,34 +4324,12 @@
       </div>
     </div>
 
-    <script type="module">
+    <script>
       // === [3. CORE RUNNING ENGINE & LOGIC] ===
-      // Google Maps API Key (AI Studio secret VITE_GOOGLE_MAPS_API_KEY is auto-injected;
-      // paste your own key into the fallback string if running standalone outside Vite)
-      const GOOGLE_MAPS_API_KEY =
-        (import.meta.env && import.meta.env.VITE_GOOGLE_MAPS_API_KEY) ||
-        'YOUR_GOOGLE_MAPS_API_KEY';
-
       (() => {
         'use strict';
 
-        // Two-tier Google Maps Platform Demo Key quota & auth failure guard
-        window.gm_authFailure = () => {
-          window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-        };
-        const origConsoleError = console.error;
-        console.error = (...args) => {
-          origConsoleError.apply(console, args);
-          const msg = args.map((item) => String(item)).join(' ');
-          if (msg.includes('OverQuotaMapError') || msg.includes('QuotaExceededError')) {
-            window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-          }
-        };
-
         const appEl = document.getElementById('app');
-        window.addEventListener('gmp-quota-exceeded', () => {
-          appEl.setAttribute('data-gmp-quota', 'exceeded');
-        });
         const homeWeatherWidgetEl = document.getElementById('home-weather-widget');
         const homeWeatherListEl = document.getElementById('home-weather-list');
         const modalDistanceEl = document.getElementById('modal-distance');
@@ -4471,54 +4436,14 @@
         const STORAGE_KEY = 'stride_run_records';
 
         const MAP_CONFIG = {
-          mapId: 'DEMO_MAP_ID',
-          attributionId: 'gmp_mcp_codeassist_v1_aistudio',
-          backgroundColor: '#111315',
-          routeGlowColor: '#ff5a36',
-          routeLineColor: '#ff4d26',
+          tileUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          tileAttribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+          maxZoom: 19,
+          singlePointZoom: 16,
+          routeGlowColor: '#dc3f1d',
+          routeLineColor: '#dc3f1d',
           emptyGpsMessage: '수집된 실제 GPS 경로 데이터가 없습니다',
-          darkStyles: [
-            { elementType: 'geometry', stylers: [{ color: '#14171c' }] },
-            { elementType: 'labels.text.stroke', stylers: [{ color: '#14171c' }] },
-            { elementType: 'labels.text.fill', stylers: [{ color: '#7c8492' }] },
-            {
-              featureType: 'administrative.locality',
-              elementType: 'labels.text.fill',
-              stylers: [{ color: '#aeb6c4' }],
-            },
-            { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-            {
-              featureType: 'poi.park',
-              elementType: 'geometry',
-              stylers: [{ visibility: 'on' }, { color: '#1a2420' }],
-            },
-            {
-              featureType: 'road',
-              elementType: 'geometry',
-              stylers: [{ color: '#242933' }],
-            },
-            {
-              featureType: 'road',
-              elementType: 'geometry.stroke',
-              stylers: [{ color: '#171b22' }],
-            },
-            {
-              featureType: 'road.highway',
-              elementType: 'geometry',
-              stylers: [{ color: '#323946' }],
-            },
-            { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-            {
-              featureType: 'water',
-              elementType: 'geometry',
-              stylers: [{ color: '#0e1621' }],
-            },
-            {
-              featureType: 'water',
-              elementType: 'labels.text.fill',
-              stylers: [{ color: '#4d5c70' }],
-            },
-          ],
         };
 
         const state = {
@@ -5037,96 +4962,37 @@
             .map((pt) => ({ lat: pt.lat, lng: pt.lng }));
         }
 
-        let googleMapsLoaderPromise = null;
-
-        function loadGoogleMapsLibraries() {
-          if (
-            !GOOGLE_MAPS_API_KEY ||
-            GOOGLE_MAPS_API_KEY === 'YOUR_GOOGLE_MAPS_API_KEY'
-          ) {
-            return Promise.reject(new Error('Google Maps API key is not configured.'));
-          }
-
-          if (googleMapsLoaderPromise) {
-            return googleMapsLoaderPromise;
-          }
-
-          googleMapsLoaderPromise = new Promise((resolve, reject) => {
-            const importRequiredLibraries = () => {
-              if (!window.google || !window.google.maps || !window.google.maps.importLibrary) {
-                reject(new Error('Google Maps JavaScript API failed to initialize.'));
-                return;
-              }
-              Promise.all([
-                window.google.maps.importLibrary('maps'),
-                window.google.maps.importLibrary('marker'),
-                window.google.maps.importLibrary('core'),
-              ])
-                .then(([mapsLib, markerLib, coreLib]) => {
-                  resolve({ mapsLib, markerLib, coreLib });
-                })
-                .catch(reject);
-            };
-
-            if (window.google && window.google.maps && window.google.maps.importLibrary) {
-              importRequiredLibraries();
-              return;
-            }
-
-            const callbackName = '__strideGoogleMapsReady';
-            window[callbackName] = () => {
-              delete window[callbackName];
-              importRequiredLibraries();
-            };
-
-            const scriptEl = document.createElement('script');
-            const params = new URLSearchParams({
-              key: GOOGLE_MAPS_API_KEY,
-              v: 'weekly',
-              language: 'ko',
-              region: 'KR',
-              loading: 'async',
-              callback: callbackName,
-            });
-            scriptEl.src = `https://maps.googleapis.com/maps/api/js?${params.toString()}`;
-            scriptEl.async = true;
-            scriptEl.defer = true;
-            scriptEl.onerror = () => {
-              delete window[callbackName];
-              googleMapsLoaderPromise = null;
-              reject(new Error('Google Maps JavaScript API script failed to load.'));
-            };
-            document.head.appendChild(scriptEl);
-          });
-
-          return googleMapsLoaderPromise;
-        }
-
-        function createCustomRoutePin(kind, labelText) {
+        function createLeafletPinIcon(L, kind, labelText) {
           const pin = document.createElement('div');
-          pin.className = 'gmap-route-pin';
+          pin.className = 'osm-route-pin';
           pin.setAttribute('data-pin-kind', kind);
 
           const label = document.createElement('span');
-          label.className = 'gmap-pin-label';
+          label.className = 'osm-pin-label';
           label.textContent = labelText;
 
           const dot = document.createElement('span');
-          dot.className = 'gmap-pin-dot';
+          dot.className = 'osm-pin-dot';
           dot.setAttribute('aria-hidden', 'true');
 
           pin.appendChild(label);
           pin.appendChild(dot);
-          return pin;
+
+          return L.divIcon({
+            className: 'osm-pin-wrapper',
+            html: pin,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          });
         }
 
         function renderEmptyMapNotice(mapContainer, messageText) {
           mapContainer.setAttribute('data-map-state', 'empty');
           const box = document.createElement('div');
-          box.className = 'gmap-empty-state';
+          box.className = 'osm-empty-state';
 
           const text = document.createElement('p');
-          text.className = 'gmap-empty-text';
+          text.className = 'osm-empty-text';
           text.textContent = messageText || MAP_CONFIG.emptyGpsMessage;
 
           box.appendChild(text);
@@ -5145,139 +5011,123 @@
           const existing = state[mapKey];
           if (existing) {
             try {
-              if (Array.isArray(existing.polylines)) {
-                existing.polylines.forEach((line) => line.setMap(null));
-              }
-              if (Array.isArray(existing.markers)) {
-                existing.markers.forEach((marker) => {
-                  marker.map = null;
-                });
+              if (existing.map && typeof existing.map.remove === 'function') {
+                existing.map.remove();
               }
             } catch {
-              // Ignore cleanup errors
+              // Ignore Leaflet cleanup errors
             }
             state[mapKey] = null;
           }
         }
 
-        async function renderRouteMapInto(containerId, routePoints, mapKey, timerKey, resizeDelayMs) {
+        function renderRouteMapInto(containerId, routePoints, mapKey, timerKey, resizeDelayMs) {
           const mapContainer = document.getElementById(containerId);
           if (!mapContainer) return;
 
           destroyRouteMapInstance(mapKey, timerKey);
 
           const path = extractRealRouteCoords(routePoints);
-          if (path.length < 2) {
+          if (path.length === 0) {
             renderEmptyMapNotice(mapContainer, MAP_CONFIG.emptyGpsMessage);
             return;
           }
 
-          const renderToken = {};
-          state[mapKey] = { token: renderToken, map: null, polylines: [], markers: [] };
-
-          let libs;
-          try {
-            libs = await loadGoogleMapsLibraries();
-          } catch (_err) {
-            if (state[mapKey] && state[mapKey].token === renderToken) {
-              state[mapKey] = null;
-              renderEmptyMapNotice(mapContainer, 'Google Maps API 키를 확인해 주세요');
-            }
+          const L = window.L;
+          if (!L || typeof L.map !== 'function') {
+            renderEmptyMapNotice(mapContainer, '지도를 불러오는 중입니다');
             return;
           }
 
-          if (!state[mapKey] || state[mapKey].token !== renderToken) return;
-
-          const { Map, Polyline } = libs.mapsLib;
-          const { AdvancedMarkerElement } = libs.markerLib;
-          const { LatLngBounds, ColorScheme } = libs.coreLib;
-
           mapContainer.setAttribute('data-map-state', 'active');
           const canvasEl = document.createElement('div');
-          canvasEl.className = 'gmap-canvas';
+          canvasEl.className = 'osm-map-canvas';
           mapContainer.replaceChildren(canvasEl);
 
-          const mapOptions = {
-            center: path[0],
-            zoom: 15,
-            mapId: MAP_CONFIG.mapId,
-            backgroundColor: MAP_CONFIG.backgroundColor,
-            disableDefaultUI: true,
-            streetViewControl: false,
-            mapTypeControl: false,
-            fullscreenControl: false,
-            zoomControl: false,
-            rotateControl: false,
-            scaleControl: false,
-            clickableIcons: false,
-            gestureHandling: 'greedy',
-            internalUsageAttributionIds: [MAP_CONFIG.attributionId],
-          };
+          const latLngs = path.map((pt) => [pt.lat, pt.lng]);
 
-          if (ColorScheme && ColorScheme.DARK) {
-            mapOptions.colorScheme = ColorScheme.DARK;
+          const map = L.map(canvasEl, {
+            zoomControl: false,
+            attributionControl: true,
+            scrollWheelZoom: false,
+            dragging: true,
+            tap: true,
+          });
+
+          L.tileLayer(MAP_CONFIG.tileUrl, {
+            attribution: MAP_CONFIG.tileAttribution,
+            maxZoom: MAP_CONFIG.maxZoom,
+          }).addTo(map);
+
+          let routeBounds = null;
+
+          if (latLngs.length >= 2) {
+            // Soft underlay glow + crisp vermilion route Polyline
+            L.polyline(latLngs, {
+              color: MAP_CONFIG.routeGlowColor,
+              weight: 10,
+              opacity: 0.24,
+              lineCap: 'round',
+              lineJoin: 'round',
+            }).addTo(map);
+
+            const mainPolyline = L.polyline(latLngs, {
+              color: MAP_CONFIG.routeLineColor,
+              weight: 4.5,
+              opacity: 0.96,
+              lineCap: 'round',
+              lineJoin: 'round',
+            }).addTo(map);
+
+            // Start & Finish custom markers
+            L.marker(latLngs[0], {
+              icon: createLeafletPinIcon(L, 'start', '출발'),
+              interactive: false,
+            }).addTo(map);
+
+            L.marker(latLngs[latLngs.length - 1], {
+              icon: createLeafletPinIcon(L, 'end', '도착'),
+              interactive: false,
+            }).addTo(map);
+
+            routeBounds = mainPolyline.getBounds();
+            map.fitBounds(routeBounds, { padding: [38, 38], maxZoom: 17 });
           } else {
-            mapOptions.styles = MAP_CONFIG.darkStyles;
+            // Single real GPS coordinate -> center map and display current location marker
+            map.setView(latLngs[0], MAP_CONFIG.singlePointZoom);
+            L.marker(latLngs[0], {
+              icon: createLeafletPinIcon(L, 'current', '현재 위치'),
+              interactive: false,
+            }).addTo(map);
           }
 
-          const map = new Map(canvasEl, mapOptions);
+          const renderToken = {};
+          state[mapKey] = { token: renderToken, map };
 
-          // High-contrast actual GPS route polyline (glow underlay + crisp vermilion stroke)
-          const glowPolyline = new Polyline({
-            path,
-            geodesic: true,
-            strokeColor: MAP_CONFIG.routeGlowColor,
-            strokeOpacity: 0.28,
-            strokeWeight: 10,
-            map,
-          });
-
-          const mainPolyline = new Polyline({
-            path,
-            geodesic: true,
-            strokeColor: MAP_CONFIG.routeLineColor,
-            strokeOpacity: 0.98,
-            strokeWeight: 4.5,
-            map,
-          });
-
-          // Custom Start & Finish markers via AdvancedMarkerElement (append child element per CF7)
-          const startMarker = new AdvancedMarkerElement({
-            map,
-            position: path[0],
-            title: '출발',
-          });
-          startMarker.append(createCustomRoutePin('start', '출발'));
-
-          const endMarker = new AdvancedMarkerElement({
-            map,
-            position: path[path.length - 1],
-            title: '도착',
-          });
-          endMarker.append(createCustomRoutePin('end', '도착'));
-
-          state[mapKey] = {
-            token: renderToken,
-            map,
-            polylines: [glowPolyline, mainPolyline],
-            markers: [startMarker, endMarker],
-          };
-
-          const bounds = new LatLngBounds();
-          path.forEach((pt) => bounds.extend(pt));
-          const fitPadding = { top: 48, right: 36, bottom: 36, left: 36 };
-          map.fitBounds(bounds, fitPadding);
-
-          // Re-fit bounds once screen/sheet slide transition completes
+          // Re-validate tile dimensions & re-fit bounds once screen/sheet transition finishes
           state[timerKey] = window.setTimeout(() => {
             state[timerKey] = null;
             if (!state[mapKey] || state[mapKey].token !== renderToken) return;
-            map.fitBounds(bounds, fitPadding);
+            map.invalidateSize(false);
+            if (routeBounds && routeBounds.isValid()) {
+              map.fitBounds(routeBounds, { padding: [38, 38], maxZoom: 17 });
+            } else {
+              map.setView(latLngs[0], MAP_CONFIG.singlePointZoom);
+            }
           }, resizeDelayMs);
         }
 
         function renderSummaryRouteMap(routePoints) {
-          void renderRouteMapInto('summary-map', routePoints, 'summaryMap', 'mapResizeTimerId', 280);
+          let displayPoints = extractRealRouteCoords(routePoints);
+          if (
+            displayPoints.length === 0 &&
+            state.warmGpsPoint &&
+            Number.isFinite(state.warmGpsPoint.lat) &&
+            Number.isFinite(state.warmGpsPoint.lng)
+          ) {
+            displayPoints = [{ lat: state.warmGpsPoint.lat, lng: state.warmGpsPoint.lng }];
+          }
+          renderRouteMapInto('summary-map', displayPoints, 'summaryMap', 'mapResizeTimerId', 280);
         }
 
         // --- Step 9: Run Detail Bottom Sheet & Drag-to-Close ---
@@ -5338,7 +5188,7 @@
           detailGoalStatus.textContent = goalInfo.label;
 
           const realCoords = extractRealRouteCoords(record.routeCoords);
-          void renderRouteMapInto('detail-map', realCoords, 'detailMap', 'detailMapResizeTimerId', 360);
+          renderRouteMapInto('detail-map', realCoords, 'detailMap', 'detailMapResizeTimerId', 360);
         }
 
         function renderDetailRunSwitcher() {
